@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Juego del Impostor</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #0f0f0f;
+        color: #f2f2f2;
+        text-align: center;
+        padding: 20px;
+    }
+    .card {
+        background: #1c1c1c;
+        padding: 20px;
+        border-radius: 12px;
+        max-width: 420px;
+        margin: auto;
+        box-shadow: 0 0 12px rgba(0,0,0,0.6);
+    }
+    input, button {
+        padding: 10px;
+        font-size: 15px;
+        margin: 6px;
+        border-radius: 6px;
+        border: none;
+    }
+    input {
+        width: 85%;
+    }
+    button {
+        background: #4caf50;
+        color: white;
+        cursor: pointer;
+    }
+    button:hover {
+        background: #43a047;
+    }
+    .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div class="card" id="setup">
+    <h2>Juego del Impostor</h2>
+    <p>Cantidad de jugadores a agregar (2–8)</p>
+    <input type="number" id="numPlayers" min="2" max="8" value="2" onchange="generateNames()">
+    <div id="nameInputs"></div>
+</div>
+
+<div class="card hidden" id="game">
+    <h2 id="playerTitle"></h2>
+    <p id="wordText"></p>
+    <button onclick="nextPlayer()">Siguiente</button>
+</div>
+
+<div class="card hidden" id="discussion">
+    <h2>Fase de Discusión</h2>
+    <p>Hablen, analicen y acusen estratégicamente.</p>
+    <button onclick="revealImpostor()">Revelar Impostor</button>
+</div>
+
+<div class="card hidden" id="reveal">
+    <h2>Resultado Final</h2>
+    <p id="revealText"></p>
+    <button onclick="startNewRound()">Nueva Ronda</button>
+    <button onclick="addMorePlayers()">Agregar más jugadores</button>
+</div>
+
+<script>
+const palabrasBase = [
+    "playa","fiesta","trabajo","cine","gym","bar","casa","viaje","cafetería","concierto",
+    "reunión","oficina","parque","clases","restaurante","asado","cumpleaños","universidad","mall","uber",
+    "netflix","aeropuerto","hotel","vacaciones","amigos","llamada","mensaje","chat","recreo","camping",
+    "bicicleta","carro","tráfico","reunión virtual","home office","desayuno","almuerzo","cena","pizza","hamburguesa"
+];
+
+let jugadores = []; // Estado global
+let jugadorActual = 0;
+let impostorIndex = 0;
+let palabra = "";
+
+// Genera inputs de nombre
+function generateNames() {
+    const count = parseInt(document.getElementById("numPlayers").value);
+    const container = document.getElementById("nameInputs");
+    container.innerHTML = "";
+    if (count < 2 || count > 8) return;
+
+    for (let i = 0; i < count; i++) {
+        const input = document.createElement("input");
+        input.placeholder = `Nombre del jugador ${i + 1}`;
+        input.id = `player_${i}`;
+        container.appendChild(input);
+    }
+
+    const btn = document.createElement("button");
+    btn.innerText = "Iniciar juego";
+    btn.onclick = startGame;
+    container.appendChild(btn);
+}
+
+// Inicia una ronda
+function startGame() {
+    const inputs = document.querySelectorAll("[id^='player_']");
+    for (let input of inputs) {
+        if (input.value.trim() === "") {
+            alert("Todos los jugadores deben tener nombre");
+            return;
+        }
+        jugadores.push(input.value.trim());
+    }
+
+    palabra = palabrasBase[Math.floor(Math.random() * palabrasBase.length)];
+    impostorIndex = Math.floor(Math.random() * jugadores.length);
+    jugadorActual = 0;
+
+    document.getElementById("setup").classList.add("hidden");
+    document.getElementById("game").classList.remove("hidden");
+
+    showPlayer();
+}
+
+// Muestra turno
+function showPlayer() {
+    document.getElementById("playerTitle").innerText =
+        `Turno de ${jugadores[jugadorActual]}`;
+
+    document.getElementById("wordText").innerText =
+        jugadorActual === impostorIndex
+        ? "❌ Eres el IMPOSTOR ❌\nNo tienes palabra"
+        : `Tu palabra es:\n\n"${palabra}"`;
+}
+
+// Pasar a siguiente jugador
+function nextPlayer() {
+    jugadorActual++;
+    if (jugadorActual >= jugadores.length) {
+        document.getElementById("game").classList.add("hidden");
+        document.getElementById("discussion").classList.remove("hidden");
+    } else {
+        showPlayer();
+    }
+}
+
+// Revela impostor
+function revealImpostor() {
+    document.getElementById("discussion").classList.add("hidden");
+    document.getElementById("reveal").classList.remove("hidden");
+    document.getElementById("revealText").innerText =
+        `El impostor fue: ${jugadores[impostorIndex]}`;
+}
+
+// Inicia nueva ronda con mismos jugadores
+function startNewRound() {
+    palabra = palabrasBase[Math.floor(Math.random() * palabrasBase.length)];
+    impostorIndex = Math.floor(Math.random() * jugadores.length);
+    jugadorActual = 0;
+
+    document.getElementById("reveal").classList.add("hidden");
+    document.getElementById("game").classList.remove("hidden");
+
+    showPlayer();
+}
+
+// Permite agregar más jugadores
+function addMorePlayers() {
+    document.getElementById("reveal").classList.add("hidden");
+    document.getElementById("setup").classList.remove("hidden");
+    document.getElementById("nameInputs").innerHTML = "";
+
+    // El usuario puede agregar 2–8 jugadores más
+    document.getElementById("numPlayers").value = 2;
+}
+</script>
+
+</body>
+</html>
